@@ -1,0 +1,28 @@
+{
+  "id": "com.example.hello-glasses",
+  "name": "Hello Glasses",
+  "version": "0.1.0",
+  "entry": "index.html",
+  "bridgeVersion": "2.0",
+  "schemaVersion": 2,
+  "permissionPolicyVersion": 1,
+  "permissions": [
+    {
+      "name": "storage",
+      "required": true
+    },
+    {
+      "name": "display",
+      "required": true
+    }
+  ],
+  "deviceRequirements": {
+    "preferredPluginId": "com.gm.example.web-bridge",
+    "protocols": [
+      {
+        "id": "gm.scene",
+        "minVersion": "1.0"
+      }
+    ]
+  }
+}
