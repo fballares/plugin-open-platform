@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; connect-src 'none'; object-src 'none'; base-uri 'none'">
+  <title>Daily Agenda</title>
+  <link rel="stylesheet" href="style.css">
+  <script type="module" src="plugin.js"></script>
+</head>
+<body>
+  <main>
+    <h1>Daily Agenda</h1>
+    <p id="status" role="status">Connecting to the host...</p>
+    <p id="glasses" class="hint"></p>
+    <nav>
+      <button id="previous" type="button" disabled>&larr; Day</button>
+      <button id="today" type="button" disabled>Today</button>
+      <button id="next" type="button" disabled>Day &rarr;</button>
+      <button id="page" type="button" disabled>Next page</button>
+    </nav>
+    <h2 id="heading"></h2>
+    <ul id="list"></ul>
+
+    <h2>Add an event</h2>
+    <form id="add">
+      <label>Title <input id="title" required maxlength="120"></label>
+      <label>Date <input id="date" type="date" required></label>
+      <label>Start <input id="start" type="time"></label>
+      <label>End <input id="end" type="time"></label>
+      <p class="hint">Leave Start empty for an all-day event.</p>
+      <button type="submit" disabled>Add event</button>
+    </form>
+
+    <h2>Calendar file</h2>
+    <p class="hint">Export a .ics file from your calendar and import it here. Importing again replaces the last import. It does not sync by itself.</p>
+    <button id="import" type="button" disabled>Import .ics file</button>
+    <button id="clear" type="button" disabled>Remove imported events</button>
+
+    <h2>Glasses controls</h2>
+    <p class="hint">Single click: next page. Double click: today / tomorrow. Turn head left or right: previous or next day.</p>
+  </main>
+</body>
+</html>
