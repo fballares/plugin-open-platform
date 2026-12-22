@@ -4,25 +4,25 @@ export async function requestDebugApprovals(permissions) {
   const declarations = normalizePermissions(permissions);
   return new Promise(resolve=>{
     const dialog = document.createElement('dialog');
-    const heading = document.createElement('h2'); heading.textContent='插件权限调试授权';
+    const heading = document.createElement('h2'); heading.textContent='Plugin permissions (debug)';
     const notice = document.createElement('p');
-    notice.textContent='仅用于开发调试：定位为固定模拟坐标；眼镜录音暂不支持。network 与 H5 自动播放只记录授权，不构成原生 WebView 隔离验证。不要加载不可信插件。';
+    notice.textContent='For development only: location returns fixed simulated coordinates, and glasses recording is not supported. The network and H5 autoplay grants are only recorded; they do not prove native WebView isolation. Do not load untrusted plugins.';
     dialog.append(heading,notice);
     const boxes=[];
     for (const p of declarations) {
       const row=document.createElement('label'); row.style.display='block';
       const box=document.createElement('input'); box.type='checkbox'; box.checked=false;
-      const description=p.name+' / '+(p.required?'必需':'可选')+(p.scope?' '+JSON.stringify(p.scope):'');
+      const description=p.name+' / '+(p.required?'required':'optional')+(p.scope?' '+JSON.stringify(p.scope):'');
       row.append(box,document.createTextNode(description)); dialog.append(row); boxes.push([p,box]);
     }
     const error=document.createElement('p'); dialog.append(error);
-    const start=document.createElement('button'); start.textContent='按所选权限启动';
-    const cancel=document.createElement('button'); cancel.textContent='取消';
+    const start=document.createElement('button'); start.textContent='Start with selected permissions';
+    const cancel=document.createElement('button'); cancel.textContent='Cancel';
     const finish=value=>{dialog.close();dialog.remove();resolve(value);};
     start.onclick=()=>{
       const approvals=Object.fromEntries(boxes.filter(([,box])=>box.checked).map(([p])=>[p.name,p.scope??null]));
       try {authorize('runtime.ready',{},declarations,approvals);finish(approvals);}
-      catch(e){error.textContent='必需权限尚未全部同意，不能启动。';}
+      catch(e){error.textContent='Cannot start until every required permission is approved.';}
     };
     cancel.onclick=()=>finish(null);
     dialog.addEventListener('cancel',e=>{e.preventDefault();finish(null);});

@@ -64,8 +64,8 @@ async function launch() {
   frame.src = '/plugin/' + manifest.entry;
 }
 document.querySelector('#reload').addEventListener('click',()=>void launch().catch(e=>log('ERROR',e.message)));
-const revoke=document.createElement('button'); revoke.textContent='撤销授权并停止';
-revoke.onclick=()=>{++launchGeneration;runtime.setLifecycle('stopped');runtime.approvals={};frame.src='about:blank';log('AUTH','已撤销，下次启动重新授权');};
+const revoke=document.createElement('button'); revoke.textContent='Revoke permissions and stop';
+revoke.onclick=()=>{++launchGeneration;runtime.setLifecycle('stopped');runtime.approvals={};frame.src='about:blank';log('AUTH','Revoked; you will be asked again at the next start');};
 document.querySelector('#reload').after(revoke);
 void launch().catch(e=>log('ERROR',e.message));
 document.querySelector('#clear').addEventListener('click', () => renderer.clear());
