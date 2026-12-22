@@ -1,15 +1,33 @@
-// Pure logic: reading the status document and laying out the glasses screen.
+// Pure logic: reading the status document (see DATA_SPEC.md) and packing the picture.
 export const STALE_MINUTES = 10;
-const MAX_LINES = 5;
+export const SPOTS = ['street-left', 'street-right', 'garage-left', 'garage-right'];
+export const TYPES = ['car', 'suv', 'truck', 'van'];
 
 export function parseStatus(body) {
-  const lines = body?.lines;
-  if (!Array.isArray(lines) || !lines.every((l) => typeof l === 'string' && l.trim())) {
-    throw new Error('Reply must contain "lines", a list of text');
+  if (body?.version !== 1) throw new Error('Reply must contain "version": 1');
+  const checked = Date.parse(body.checked);
+  if (typeof body.checked !== 'string' || Number.isNaN(checked)) {
+    throw new Error('Reply needs "checked", an ISO 8601 time');
   }
-  const checked = typeof body.checked === 'string' ? Date.parse(body.checked) : NaN;
-  if (Number.isNaN(checked)) throw new Error('Reply must contain "checked", an ISO 8601 time');
-  return { lines: lines.map((l) => l.trim()), checked };
+  if (!Array.isArray(body.cars)) throw new Error('Reply needs "cars", a list');
+  const taken = new Set();
+  const cars = body.cars.map((car) => {
+    if (!SPOTS.includes(car?.spot)) throw new Error(`Unknown parking spot: ${car?.spot}`);
+    if (taken.has(car.spot)) throw new Error(`Two vehicles in ${car.spot}`);
+    taken.add(car.spot);
+    const name = typeof car.name === 'string' ? car.name.trim() : '';
+    if (!name) throw new Error('Every vehicle needs a "name"');
+    if (typeof car.known !== 'boolean') throw new Error('Every vehicle needs "known": true or false');
+    const since = Date.parse(car.since);
+    return {
+      spot: car.spot,
+      type: TYPES.includes(car.type) ? car.type : 'car',
+      name,
+      known: car.known,
+      since: Number.isNaN(since) ? null : since,
+    };
+  });
+  return { checked, cars };
 }
 
 export function checkAddress(address) {
@@ -18,28 +36,25 @@ export function checkAddress(address) {
   return url.href;
 }
 
+export const clock = (time) => new Date(time).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
+
 export function freshness(checked, now) {
   const minutes = Math.max(0, Math.floor((now - checked) / 60000));
-  const time = new Date(checked).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
   const age = minutes < 1 ? 'just now' : minutes < 60 ? `${minutes} min ago` : `${Math.floor(minutes / 60)} h ago`;
-  return `${minutes >= STALE_MINUTES ? 'OLD: ' : ''}Cameras checked ${time} (${age})`;
+  const stale = minutes >= STALE_MINUTES;
+  return { stale, text: `${stale ? 'OLD: ' : ''}Cameras checked ${clock(checked)} (${age})` };
 }
 
-export function fit(text, max = 54) {
-  const chars = [...text];
-  return chars.length <= max ? text : `${chars.slice(0, max - 3).join('').trimEnd()}...`;
+export function summary({ cars }) {
+  if (!cars.length) return 'Driveway is empty';
+  return cars.map((c) => `${c.spot}: ${c.name}${c.known ? '' : ' (unknown)'}`).join(', ');
 }
 
-/** Text elements for one 600x350 screen: a title, up to five lines and a footer. */
-export function screen(lines, footer = '') {
-  const element = (id, y, text, border = 0) => ({
-    type: 'text', id, x: 12, y, width: 576, height: 36, border, radius: 8, text: fit(text),
-  });
-  const shown = lines.length > MAX_LINES
-    ? [...lines.slice(0, MAX_LINES - 1), `+ ${lines.length - MAX_LINES + 1} more`]
-    : lines;
-  const operations = [element(1, 6, 'Driveway parking', 1)];
-  shown.forEach((line, i) => operations.push(element(2 + i, 56 + i * 46, line)));
-  if (footer) operations.push(element(8, 308, footer));
-  return operations;
+/** Canvas RGBA pixels to the glasses' 4-bit gray, using the green channel. */
+export function packGray4(rgba, width, height) {
+  const packed = new Uint8Array((width / 2) * height);
+  for (let i = 0; i < width * height; i += 2) {
+    packed[i / 2] = (Math.round(rgba[i * 4 + 1] / 17) << 4) | Math.round(rgba[i * 4 + 5] / 17);
+  }
+  return packed;
 }
